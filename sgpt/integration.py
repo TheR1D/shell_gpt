@@ -56,5 +56,5 @@ function _sgpt_commandline
     end
 end
 
-bind ctrl-o _sgpt_commandline
+bind \\co _sgpt_commandline
 """
