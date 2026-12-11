@@ -28,9 +28,15 @@ class Cache:
         """
 
         def wrapper(*args: Any, **kwargs: Any) -> Generator[str, None, None]:
+            if not kwargs["caching"]:
+                kwargs.pop("caching")
+                yield from func(*args, **kwargs)
+                return
+
             key = md5(json.dumps((args[1:], kwargs)).encode("utf-8")).hexdigest()
             file = self.cache_path / key
-            if kwargs.pop("caching") and file.exists():
+            kwargs.pop("caching")
+            if file.exists():
                 yield file.read_text()
                 return
             result = ""

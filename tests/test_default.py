@@ -6,6 +6,7 @@ from typer.testing import CliRunner
 
 from sgpt import config, main
 from sgpt.__version__ import __version__
+from sgpt.handlers.handler import Handler
 from sgpt.role import DefaultRoles, SystemRole
 
 from .utils import app, assert_usage_error, cmd_args, comp_args, mock_comp, runner
@@ -24,6 +25,24 @@ def test_default(completion):
     completion.assert_called_once_with(**comp_args(role, **args))
     assert result.exit_code == 0
     assert "Prague" in result.output
+
+
+@patch("sgpt.handlers.handler.completion")
+def test_no_cache_does_not_store_completion(completion, monkeypatch, tmp_path):
+    monkeypatch.setattr(Handler.cache, "cache_path", tmp_path)
+    completion.side_effect = [mock_comp("Prague"), mock_comp("Brno")]
+    args = ["capital of the Czech Republic?", "--no-functions"]
+
+    result = runner.invoke(app, [*args, "--no-cache"])
+    assert result.exit_code == 0, result.exception
+    assert "Prague" in result.output
+    assert not list(tmp_path.iterdir())
+
+    for _ in range(2):
+        result = runner.invoke(app, args)
+        assert result.exit_code == 0, result.exception
+        assert "Brno" in result.output
+    assert completion.call_count == 2
 
 
 @patch("sgpt.handlers.handler.completion")
