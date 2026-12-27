@@ -1,5 +1,6 @@
 from pathlib import Path
 from unittest.mock import patch
+from uuid import uuid4
 
 import typer
 from typer.testing import CliRunner
@@ -246,3 +247,18 @@ def test_no_markdown(completion, markdown_printer, text_printer):
     assert result.exit_code == 0
     markdown_printer.assert_not_called()
     text_printer.assert_called()
+
+
+@patch("sgpt.handlers.handler.completion")
+def test_default_cached_non_ascii(completion):
+    answer = "caf\u00e9 \u2014 \u201cquoted\u201d \u4f60\u597d"
+    completion.return_value = mock_comp(answer)
+    args = [f"non ascii {uuid4()}", "--no-functions"]
+
+    first = runner.invoke(app, args)
+    second = runner.invoke(app, args)
+
+    completion.assert_called_once()
+    assert answer in first.output
+    assert second.exit_code == 0, second.exception
+    assert answer in second.output
